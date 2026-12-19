@@ -9,10 +9,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/openmedia/openmedia/internal/proc"
 )
 
 // Tool 是 FFmpeg 可执行文件的封装。
@@ -33,7 +34,7 @@ func (t *Tool) Version(ctx context.Context) (string, error) {
 	runCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	out, err := exec.CommandContext(runCtx, t.Path, "-version").Output()
+	out, err := proc.Command(runCtx, t.Path, "-version").Output()
 	if err != nil {
 		return "", fmt.Errorf("调用 FFmpeg 失败：%w", err)
 	}
@@ -126,7 +127,7 @@ func (t *Tool) ExtractAudio(ctx context.Context, input, output string) error {
 }
 
 func (t *Tool) exec(ctx context.Context, args []string) error {
-	cmd := exec.CommandContext(ctx, t.Path, args...)
+	cmd := proc.Command(ctx, t.Path, args...)
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {

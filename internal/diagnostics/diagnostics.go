@@ -11,6 +11,8 @@ import (
 	"os/exec"
 	"strings"
 	"time"
+
+	"github.com/openmedia/openmedia/internal/proc"
 )
 
 // Category 是失败原因分类，写入数据库 error_code 字段，供 UI 分组展示。
@@ -232,7 +234,7 @@ func probe(ctx context.Context, name, path string, args ...string) ToolStatus {
 	runCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	cmd := exec.CommandContext(runCtx, resolved, args...)
+	cmd := proc.Command(runCtx, resolved, args...)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		status.Error = "执行失败：" + strings.TrimSpace(string(out))

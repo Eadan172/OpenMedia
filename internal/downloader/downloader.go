@@ -1,7 +1,7 @@
 // Package downloader 以子进程方式封装 yt-dlp 与 FFmpeg。
 //
 // 安全约束：
-//   - 只用 exec.CommandContext 直接启动可执行文件，不经过 shell，避免命令注入；
+//   - 只用 proc.Command 直接启动可执行文件，不经过 shell，避免命令注入；
 //   - 只接受 http/https 链接，且拒绝以 "-" 开头的参数注入形式；
 //   - 认证信息不进入命令行、不写日志，错误文本统一经 rights.Redact 处理。
 package downloader
@@ -26,6 +26,7 @@ import (
 	"github.com/openmedia/openmedia/internal/diagnostics"
 	"github.com/openmedia/openmedia/internal/importer"
 	"github.com/openmedia/openmedia/internal/media"
+	"github.com/openmedia/openmedia/internal/proc"
 	"github.com/openmedia/openmedia/internal/queue"
 	"github.com/openmedia/openmedia/internal/rights"
 )
@@ -468,7 +469,7 @@ func safeRelDir(rel string) string {
 
 // stream 启动下载进程，逐行解析进度与最终路径，同时限制 stderr 保留量。
 func (r *Runner) stream(ctx context.Context, executable string, args []string, report func(queue.Progress)) (string, []byte, error) {
-	cmd := exec.CommandContext(ctx, executable, args...)
+	cmd := proc.Command(ctx, executable, args...)
 	cmd.WaitDelay = 10 * time.Second
 
 	stdout, err := cmd.StdoutPipe()
@@ -530,7 +531,7 @@ func parseProgress(line string) (queue.Progress, bool) {
 
 // runCommand 执行一次性命令并返回 stdout 与 stderr。
 func runCommand(ctx context.Context, executable string, args []string) ([]byte, []byte, error) {
-	cmd := exec.CommandContext(ctx, executable, args...)
+	cmd := proc.Command(ctx, executable, args...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
