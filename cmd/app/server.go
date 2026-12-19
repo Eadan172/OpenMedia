@@ -28,6 +28,7 @@ type app struct {
 	logPath           string
 	importRootDefault string
 	startedAt         time.Time
+	shutdown          func()
 }
 
 // importRootDir 返回当前生效的批量导入根目录。
@@ -90,6 +91,7 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("GET /api/logs", a.handleLogs)
 	mux.HandleFunc("GET /api/settings", a.handleGetSettings)
 	mux.HandleFunc("PUT /api/settings", a.handlePutSettings)
+	mux.HandleFunc("POST /api/shutdown", a.handleShutdown)
 
 	fileServer := http.FileServerFS(os.DirFS(a.webDir))
 	mux.Handle("GET /app.js", fileServer)

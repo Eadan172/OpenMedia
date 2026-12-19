@@ -3,10 +3,13 @@ package main
 import (
 	"context"
 	"flag"
+	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"runtime"
@@ -35,16 +38,24 @@ func main() {
 	ytdlpPath := flag.String("ytdlp", "", "yt-dlp 可执行文件路径，默认从 PATH 查找")
 	ffmpegPath := flag.String("ffmpeg", "", "FFmpeg 可执行文件路径，默认从 PATH 查找")
 	webDir := flag.String("web", "web", "本地界面静态文件目录")
+	// 不带任何参数启动（例如双击图标）按应用模式运行：自动打开浏览器并复用已运行实例。
+	openUI := flag.Bool("open", len(os.Args) == 1, "启动后自动打开默认浏览器")
 	flag.Parse()
 
 	log.SetFlags(log.LstdFlags)
 
 	if !rights.IsLoopbackAddr(*addr) {
-		log.Fatalf("拒绝启动：监听地址 %q 不是回环地址。OpenMedia 只允许绑定 127.0.0.1、::1 或 localhost。", *addr)
+		fatal("拒绝启动：监听地址 %q 不是回环地址。OpenMedia 只允许绑定 127.0.0.1、::1 或 localhost。", *addr)
+	}
+
+	if *openUI && instanceRunning(*addr) {
+		log.Printf("检测到已运行的实例，直接打开界面：http://%s/", *addr)
+		openLocalUI(*addr)
+		return
 	}
 
 	if err := os.MkdirAll(*dataDir, 0o755); err != nil {
-		log.Fatalf("无法创建数据目录：%v", err)
+		fatal("无法创建数据目录：%v", err)
 	}
 
 	// 日志同时输出到控制台与数据目录下的滚动日志文件，便于事后排查。
@@ -53,7 +64,9 @@ func main() {
 		log.Printf("警告：无法写入日志文件（%v），仅输出到控制台", err)
 	} else {
 		defer logWriter.Close()
-		log.SetOutput(io.MultiWriter(os.Stderr, logWriter))
+		// 窗口模式（-H windowsgui）没有控制台，stderr 写入会失败；
+		// 用容错写入器包一层，避免 MultiWriter 因 stderr 出错而中断日志文件写入。
+		log.SetOutput(io.MultiWriter(logWriter, softWriter{os.Stderr}))
 	}
 
 	log.Printf("OpenMedia %s 启动中", version)
@@ -62,7 +75,7 @@ func main() {
 
 	store, err := history.Open(filepath.Join(*dataDir, "downloads.db"))
 	if err != nil {
-		log.Fatalf("初始化历史数据库失败：%v", err)
+		fatal("初始化历史数据库失败：%v", err)
 	}
 	defer store.Close()
 
@@ -75,7 +88,7 @@ func main() {
 
 	settingsStore, err := loadSettings(filepath.Join(*dataDir, "settings.json"))
 	if err != nil {
-		log.Fatalf("读取设置失败：%v", err)
+		fatal("读取设置失败：%v", err)
 	}
 	// 便携包通过 -output 把下载目录固定在包内，且不写回设置文件，
 	// 避免用户移动解压目录后留下失效的绝对路径。
@@ -137,6 +150,7 @@ func main() {
 		logPath:           logPath,
 		importRootDefault: defaultImportRoot(),
 		startedAt:         time.Now(),
+		shutdown:          stop,
 	}
 
 	server := &http.Server{
@@ -153,6 +167,13 @@ func main() {
 		}
 	}()
 
+	if *openUI {
+		go func() {
+			time.Sleep(700 * time.Millisecond)
+			openLocalUI(*addr)
+		}()
+	}
+
 	<-ctx.Done()
 	log.Println("正在关闭：停止接收新任务…")
 
@@ -163,6 +184,49 @@ func main() {
 	}
 	manager.Close()
 	log.Println("已退出。进行中的任务已记录为 interrupted，下次启动可继续。")
+}
+
+// softWriter 忽略底层写入错误，用于可能失效的 stderr。
+type softWriter struct{ w io.Writer }
+
+func (s softWriter) Write(p []byte) (int, error) {
+	_, _ = s.w.Write(p)
+	return len(p), nil
+}
+
+// fatal 记录致命错误并退出；窗口模式下额外弹窗，避免无控制台时静默失败。
+func fatal(format string, args ...any) {
+	message := fmt.Sprintf(format, args...)
+	log.Print(message)
+	notifyFatal("OpenMedia 启动失败", message)
+	os.Exit(1)
+}
+
+// instanceRunning 判断本地端口是否已被占用，用于复用已启动的实例。
+func instanceRunning(addr string) bool {
+	conn, err := net.DialTimeout("tcp", addr, 800*time.Millisecond)
+	if err != nil {
+		return false
+	}
+	conn.Close()
+	return true
+}
+
+// openLocalUI 用系统默认浏览器打开本地界面。
+func openLocalUI(addr string) {
+	target := "http://" + addr + "/"
+	var err error
+	switch runtime.GOOS {
+	case "windows":
+		err = exec.Command("rundll32", "url.dll,FileProtocolHandler", target).Start()
+	case "darwin":
+		err = exec.Command("open", target).Start()
+	default:
+		err = exec.Command("xdg-open", target).Start()
+	}
+	if err != nil {
+		log.Printf("无法自动打开浏览器：%v，请手动访问 %s", err, target)
+	}
 }
 
 func defaultDataDir() string {

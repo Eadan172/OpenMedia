@@ -704,6 +704,18 @@
     }
   });
 
+  $('app-quit').addEventListener('click', async function () {
+    if (!window.confirm('确定要退出 OpenMedia 吗？进行中的任务会被标记为中断，下次启动可继续。')) {
+      return;
+    }
+    try {
+      await api('/api/shutdown', { method: 'POST' });
+    } catch (err) {
+      // 服务停止瞬间连接可能被重置，此处忽略即可。
+    }
+    document.body.innerHTML = '<div style="padding:48px;font-size:16px">OpenMedia 已退出，可以关闭此页面。</div>';
+  });
+
   // ---------- 依赖状态 ----------
 
   async function loadHealth() {

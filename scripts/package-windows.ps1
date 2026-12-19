@@ -61,7 +61,7 @@ try {
     go test ./...
     if ($LASTEXITCODE -ne 0) { throw 'go test 失败' }
 
-    go build -trimpath -ldflags '-s -w' -o 'dist\openmedia.exe' ./cmd/app
+    go build -trimpath -ldflags '-s -w -H windowsgui' -o 'dist\openmedia.exe' ./cmd/app
     if ($LASTEXITCODE -ne 0) { throw 'go build 失败' }
 
     $release = Join-Path $root 'dist\release'

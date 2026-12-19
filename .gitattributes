@@ -11,3 +11,5 @@
 *.cmd text eol=crlf
 *.exe binary
 *.zip binary
+*.ico binary
+*.syso binary
