@@ -137,6 +137,17 @@ func main() {
 	defer stop()
 	manager.Start(ctx)
 
+	// 相对路径的界面目录按可执行文件位置解析，保证从 macOS .app 或应用菜单启动时也能找到 web/。
+	resolvedWebDir := *webDir
+	if !filepath.IsAbs(resolvedWebDir) {
+		if executable, err := os.Executable(); err == nil {
+			candidate := filepath.Join(filepath.Dir(executable), resolvedWebDir)
+			if info, err := os.Stat(filepath.Join(candidate, "index.html")); err == nil && !info.IsDir() {
+				resolvedWebDir = candidate
+			}
+		}
+	}
+
 	guard := rights.NewGuard(*addr)
 	application := &app{
 		version:           version,
@@ -145,7 +156,7 @@ func main() {
 		store:             store,
 		settings:          settingsStore,
 		guard:             guard,
-		webDir:            *webDir,
+		webDir:            resolvedWebDir,
 		dataDir:           *dataDir,
 		logPath:           logPath,
 		importRootDefault: defaultImportRoot(),

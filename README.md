@@ -27,7 +27,28 @@
 `runtime/` 内已包含 yt-dlp 与 FFmpeg，程序优先使用该隔离环境，缺失时才回退到系统 PATH。
 数据保存在包内 `data/`，删除整个解压目录即可清除全部本地数据。
 
-### 1.2 源码运行
+### 1.2 macOS（.app，免安装）
+
+1. 解压 `OpenMedia-v1.1.0-macos-amd64.tar.gz`；
+2. 把 `OpenMedia.app` 拖到「应用程序」文件夹；
+3. **首次打开**：右键点击图标 → 打开 → 仍要打开（应用未签名，会被 Gatekeeper 拦截）；
+   若仍被拦截，在终端执行 `xattr -dr com.apple.quarantine /Applications/OpenMedia.app`；
+4. 之后双击图标即可，浏览器自动打开 `http://127.0.0.1:8765/`；
+5. 退出：网页「设置」页点「退出应用」。
+
+包内已内置 yt-dlp 与 FFmpeg（x86_64）；Apple Silicon 通过 Rosetta 2 运行，首次会提示安装。
+
+### 1.3 Linux（tar.gz）
+
+1. 解压 `OpenMedia-v1.1.0-linux-amd64.tar.gz`；
+2. 在解压目录执行一次 `./install-desktop-entry.sh`，图标会写入应用菜单与桌面；
+3. 之后双击图标启动，浏览器自动打开 `http://127.0.0.1:8765/`；
+4. 也可直接双击目录内的 `openmedia.desktop`（部分桌面环境需先右键「允许启动」）；
+5. 退出：网页「设置」页点「退出应用」。
+
+包内已内置 yt-dlp 与 FFmpeg，无需 `apt install`。
+
+### 1.4 源码运行
 
 ```powershell
 go mod tidy
@@ -39,7 +60,9 @@ go build -trimpath -o dist\openmedia.exe .\cmd\app
 程序会自动在 **exe 同级、上一级、上两级、当前工作目录** 查找 `runtime\yt-dlp.exe` 与 `runtime\ffmpeg.exe`，
 把 `runtime\` 放在 `start.cmd` 旁边即可零配置运行；也可把工具安装到 PATH。
 
-### 1.3 命令行参数
+打包命令：Windows 用 `.\scripts\package-windows.ps1`，macOS / Linux 用 `.\scripts\package-unix.ps1`（在 Windows 上交叉编译）。
+
+### 1.5 命令行参数
 
 | 参数 | 默认值 | 说明 |
 | --- | --- | --- |
