@@ -139,8 +139,27 @@ func writeError(w http.ResponseWriter, status int, message string) {
 }
 
 func decodeJSON(r *http.Request, target any) error {
-	defer r.Body.Close()
 	// 限制请求体大小，避免异常输入占用内存。
-	decoder := json.NewDecoder(io.LimitReader(r.Body, 1<<20))
-	return decoder.Decode(target)
+	return decodeJSONLimit(r, target, 1<<20)
+}
+
+// decodeJSONLimit 与 decodeJSON 相同，但允许指定请求体上限。
+// 解析失败时先读完剩余请求体再返回错误：客户端还在上传时直接断开连接，
+// 浏览器只会报 “Failed to fetch”，拿不到具体原因。
+func decodeJSONLimit(r *http.Request, target any, limit int64) error {
+	defer r.Body.Close()
+	decoder := json.NewDecoder(io.LimitReader(r.Body, limit))
+	if err := decoder.Decode(target); err != nil {
+		drainBody(r)
+		return err
+	}
+	return nil
+}
+
+// drainBody 读完并丢弃剩余请求体（有上限），让客户端能正常收到错误响应。
+func drainBody(r *http.Request) {
+	if r == nil || r.Body == nil {
+		return
+	}
+	_, _ = io.Copy(io.Discard, io.LimitReader(r.Body, maxDrainBytes))
 }

@@ -20,6 +20,8 @@ const (
 	maxImportMultipartMemory = 16 << 20
 	// maxImportJSONBytes 限制直接粘贴文本的体积（GB 级请使用文件上传）。
 	maxImportJSONBytes = 64 << 20
+	// maxDrainBytes 是提前报错时继续读完请求体的上限，避免客户端上传被中断。
+	maxDrainBytes = 256 << 20
 	// importPreviewLimit 控制预览响应中返回的条目数量。
 	importPreviewLimit = 200
 )
@@ -58,6 +60,8 @@ type importResponse struct {
 func (a *app) handleImport(w http.ResponseWriter, r *http.Request) {
 	settings := a.settings.Snapshot()
 	if !settings.Attestation.Accepted() {
+		// 先读完请求体再回 403：直接断开会让浏览器只显示 “Failed to fetch”。
+		drainBody(r)
 		writeError(w, http.StatusForbidden, "请先确认授权声明："+rights.Terms)
 		return
 	}
@@ -100,12 +104,14 @@ func (a *app) handleImport(w http.ResponseWriter, r *http.Request) {
 			Thumbnail bool   `json:"thumbnail"`
 			DryRun    bool   `json:"dry_run"`
 		}
-		if err := decodeJSON(r, &body); err != nil {
-			writeError(w, http.StatusBadRequest, "请求格式无效："+err.Error())
+		if r.ContentLength > maxImportJSONBytes {
+			// 超限时也要读完请求体，否则浏览器在上传中途被断开，只会显示 “Failed to fetch”。
+			drainBody(r)
+			writeError(w, http.StatusRequestEntityTooLarge, "粘贴内容超过 64 MB，请改用文件上传")
 			return
 		}
-		if len(body.Content) > maxImportJSONBytes {
-			writeError(w, http.StatusRequestEntityTooLarge, "粘贴内容过大，请改用文件上传")
+		if err := decodeJSONLimit(r, &body, maxImportJSONBytes); err != nil {
+			writeError(w, http.StatusBadRequest, "请求格式无效："+err.Error())
 			return
 		}
 		filename = body.Filename
@@ -128,7 +134,7 @@ func (a *app) handleImport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rootName := parsed.RootName
+	rootName := uniqueRootName(a.importRootDir(), parsed.RootName)
 	rootPath := filepath.Join(a.importRootDir(), rootName)
 	response := importResponse{
 		RootName:     rootName,
@@ -206,4 +212,22 @@ func (a *app) handleImport(w http.ResponseWriter, r *http.Request) {
 	response.Message = fmt.Sprintf("已提交 %d 条，重复 %d 条，拒绝 %d 条；失败任务会自动跳过并继续后续下载",
 		len(response.Accepted), len(response.Duplicates), len(response.Rejected)+len(response.Errors))
 	writeJSON(w, http.StatusOK, response)
+}
+
+// uniqueRootName 保证导入根目录可以创建：目标位置已被同名文件占用时追加序号，
+// 否则 MkdirAll 会失败（Windows 上表现为「找不到路径」，很难看出是重名导致）。
+// 已存在同名目录时沿用，便于重复导入同一个清单。
+func uniqueRootName(rootDir, name string) string {
+	if name == "" {
+		name = "OpenMedia-import"
+	}
+	candidate := name
+	for i := 2; i <= 99; i++ {
+		info, err := os.Stat(filepath.Join(rootDir, candidate))
+		if err != nil || info.IsDir() {
+			return candidate
+		}
+		candidate = fmt.Sprintf("%s-%d", name, i)
+	}
+	return fmt.Sprintf("%s-%s", name, time.Now().Format("20060102-150405"))
 }

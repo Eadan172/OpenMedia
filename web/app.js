@@ -43,11 +43,17 @@
     if (opts.body && !(typeof FormData !== 'undefined' && opts.body instanceof FormData)) {
       headers['Content-Type'] = 'application/json';
     }
-    var response = await fetch(path, {
-      method: opts.method || 'GET',
-      headers: headers,
-      body: opts.body
-    });
+    var response;
+    try {
+      response = await fetch(path, {
+        method: opts.method || 'GET',
+        headers: headers,
+        body: opts.body
+      });
+    } catch (err) {
+      throw new Error('无法连接本地服务（' + ((err && err.message) || '网络错误') +
+        '）。请确认 OpenMedia 仍在运行，并刷新本页面后重试');
+    }
     var text = await response.text();
     var data = null;
     if (text) {

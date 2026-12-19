@@ -24,8 +24,8 @@ func TestParseHierarchyAndCleaning(t *testing.T) {
 	if err != nil {
 		t.Fatalf("解析失败：%v", err)
 	}
-	if result.RootName != "jlpt-n1.txt" {
-		t.Fatalf("根目录名应与文件名一致，实际：%q", result.RootName)
+	if result.RootName != "jlpt-n1" {
+		t.Fatalf("根目录名应去掉清单扩展名，实际：%q", result.RootName)
 	}
 	if len(result.Entries) != 3 {
 		t.Fatalf("应解析出 3 条链接，实际：%d", len(result.Entries))
@@ -108,13 +108,15 @@ func TestEntriesNotMutatedByLaterHeadings(t *testing.T) {
 
 func TestRootNameSanitization(t *testing.T) {
 	cases := map[string]string{
-		"jlpt-n1.txt":        "jlpt-n1.txt",
-		"./tmp/jlpt-n1.txt":  "jlpt-n1.txt",
-		"a:b?.txt":           "a_b_.txt",
+		"jlpt-n1.txt":        "jlpt-n1",
+		"./tmp/jlpt-n1.txt":  "jlpt-n1",
+		"a:b?.txt":           "a_b_",
 		"":                   "",
 		"..":                 "",
 		"CON":                "CON_",
-		"周业繁（2015-2025）.txt": "周业繁（2015-2025）.txt",
+		"LIST.CSV":           "LIST",
+		"周业繁（2015-2025）.txt": "周业繁（2015-2025）",
+		"计划 2015.7":          "计划 2015.7",
 	}
 	for input, want := range cases {
 		if got := RootName(input); got != want {

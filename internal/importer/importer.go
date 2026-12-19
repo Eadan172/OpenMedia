@@ -47,6 +47,8 @@ var (
 		"LPT1": true, "LPT2": true, "LPT3": true, "LPT4": true, "LPT5": true,
 		"LPT6": true, "LPT7": true, "LPT8": true, "LPT9": true,
 	}
+	// listExtensions 是清单文件常用扩展名，生成根目录名时会被去掉。
+	listExtensions = map[string]bool{".txt": true, ".md": true, ".list": true, ".csv": true}
 )
 
 // Entry 是一条待下载记录。
@@ -193,8 +195,8 @@ func Parse(reader io.Reader, sourceName string) (Result, error) {
 	return result, nil
 }
 
-// RootName 从上传文件名生成根目录名，保持原名（含扩展名）。
-// 仅替换 Windows 非法字符，避免创建失败。
+// RootName 从上传文件名生成根目录名，去掉清单扩展名并替换 Windows 非法字符。
+// 保留扩展名会让目录名变成 “xxx.txt”，既不像归档目录，也容易与同名文件冲突。
 func RootName(sourceName string) string {
 	normalized := strings.ReplaceAll(sourceName, "\\", "/")
 	if idx := strings.LastIndex(normalized, "/"); idx >= 0 {
@@ -205,6 +207,9 @@ func RootName(sourceName string) string {
 		return ""
 	}
 	name = sanitizeSegment(name)
+	if ext := filepath.Ext(name); listExtensions[strings.ToLower(ext)] {
+		name = sanitizeSegment(strings.TrimSuffix(name, ext))
+	}
 	if len([]rune(name)) > 120 {
 		name = string([]rune(name)[:120])
 	}

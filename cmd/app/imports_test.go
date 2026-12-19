@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"mime/multipart"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -38,7 +40,7 @@ func TestImportDryRun(t *testing.T) {
 	if parsed.TotalEntries != 3 || parsed.Folders != 2 {
 		t.Fatalf("解析统计不正确：entries=%d folders=%d", parsed.TotalEntries, parsed.Folders)
 	}
-	if parsed.RootName != "jlpt-n1.txt" || !strings.HasSuffix(parsed.RootPath, "jlpt-n1.txt") {
+	if parsed.RootName != "jlpt-n1" || !strings.HasSuffix(parsed.RootPath, "jlpt-n1") {
 		t.Fatalf("根目录命名不正确：name=%q path=%q", parsed.RootName, parsed.RootPath)
 	}
 	if len(parsed.Accepted) != 0 {
@@ -90,7 +92,7 @@ func TestImportSubmitsTasksWithFolder(t *testing.T) {
 		}
 		folders[task.RelDir] = true
 	}
-	if !folders["jlpt-n1.txt\\日语N1真题\\2015.7"] && !folders["jlpt-n1.txt/日语N1真题/2015.7"] {
+	if !folders["jlpt-n1\\日语N1真题\\2015.7"] && !folders["jlpt-n1/日语N1真题/2015.7"] {
 		t.Fatalf("归档目录不符合层级规则：%v", folders)
 	}
 }
@@ -131,6 +133,67 @@ func TestImportRejectsInvalidURLAndContinues(t *testing.T) {
 	}
 	if len(parsed.Rejected) != 1 {
 		t.Fatalf("无效链接应被拒绝，实际 %d", len(parsed.Rejected))
+	}
+}
+
+func TestImportAcceptsLargePastedContent(t *testing.T) {
+	env := newTestEnv(t)
+	env.request(t, http.MethodPost, "/api/attest", `{"acknowledged":true}`, true)
+
+	var builder strings.Builder
+	builder.WriteString("日语N1真题\n")
+	builder.WriteString("https://example.com/a\n")
+	// 注释行只增加体积，不产生额外条目。
+	for i := 0; i < 4000; i++ {
+		builder.WriteString("# " + strings.Repeat("注", 120) + "\n")
+	}
+
+	body, _ := json.Marshal(map[string]any{
+		"filename": "big.txt",
+		"content":  builder.String(),
+		"dry_run":  true,
+	})
+	if len(body) <= 1<<20 {
+		t.Fatalf("测试数据应超过 1 MiB，实际 %d", len(body))
+	}
+
+	response, payload := env.request(t, http.MethodPost, "/api/import", string(body), true)
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("大于 1 MiB 的粘贴内容应可解析，实际 %d：%s", response.StatusCode, payload)
+	}
+}
+
+func TestImportRenamesRootWhenFileConflicts(t *testing.T) {
+	env := newTestEnv(t)
+	env.request(t, http.MethodPost, "/api/attest", `{"acknowledged":true}`, true)
+
+	// 导入根目录下已存在同名文件时，不能再用这个名字建目录。
+	root := env.app.importRootDir()
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "jlpt-n1"), []byte("占位"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	body, _ := json.Marshal(map[string]any{
+		"filename": "jlpt-n1.txt",
+		"content":  sampleImportList,
+	})
+	response, payload := env.request(t, http.MethodPost, "/api/import", string(body), true)
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("同名文件不应导致导入失败，实际 %d：%s", response.StatusCode, payload)
+	}
+
+	var parsed importResponse
+	if err := json.Unmarshal(payload, &parsed); err != nil {
+		t.Fatal(err)
+	}
+	if parsed.RootName != "jlpt-n1-2" {
+		t.Fatalf("应与同名文件区分开，实际根目录名：%q", parsed.RootName)
+	}
+	if info, err := os.Stat(filepath.Join(root, parsed.RootName)); err != nil || !info.IsDir() {
+		t.Fatalf("导入目录未创建：%v", err)
 	}
 }
 
@@ -175,7 +238,7 @@ func TestImportMultipartUpload(t *testing.T) {
 	if err := json.NewDecoder(response.Body).Decode(&parsed); err != nil {
 		t.Fatal(err)
 	}
-	if parsed.TotalEntries != 3 || parsed.RootName != "jlpt-n1.txt" {
+	if parsed.TotalEntries != 3 || parsed.RootName != "jlpt-n1" {
 		t.Fatalf("上传解析结果不正确：%+v", parsed)
 	}
 }
