@@ -1,0 +1,22 @@
+# 构建与打包产物
+dist/
+*.exe
+
+# 运行时数据（历史库、设置、日志、下载）
+data/
+downloads/
+*.db
+*.db-shm
+*.db-wal
+*.part
+*.log
+
+# 随 Release 分发的第三方二进制（不入库）
+runtime/
+
+# 本地临时目录
+test/
+tmp/
+
+# IDE 截图目录
+.screenshots/

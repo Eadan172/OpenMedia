@@ -1,0 +1,24 @@
+OpenMedia v1.0.0 便携发行包 — 第三方源代码获取说明
+
+本便携发行包内含以下 GPL 组件（均为未经修改的官方构建）：
+
+1) yt-dlp 2026.12.12
+   - 发行形态：官方 Windows PyInstaller 可执行文件（runtime\yt-dlp.exe）
+   - 组合许可证：GPLv3+
+   - 对应源码：https://github.com/yt-dlp/yt-dlp/tree/2026.12.12
+   - 第三方组件清单与许可证原文：licenses\yt-dlp-THIRD_PARTY_LICENSES.txt
+
+2) FFmpeg 9.1-essentials_build（gyan.dev 构建）
+   - 发行形态：runtime\ffmpeg.exe
+   - 许可证：按该构建的配置为 GPL（详见 licenses\FFmpeg-LICENSE.txt 与
+     runtime\FFmpeg-BUILD-INFO.txt 中的 configuration 行）
+   - 对应源码：https://ffmpeg.org/download.html
+   - 许可证原文：licenses\FFmpeg-LICENSE.txt
+
+GPLv3 许可证全文：licenses\GPL-3.0.txt
+
+OpenMedia 自身代码以 Apache-2.0 许可发布，未修改上述第三方程序，仅通过命令行以独立
+进程方式调用。若你需要上述 GPL 组件的源代码离线副本，请通过分发渠道联系分发者获取；
+本项目源码随源码包一并提供。
+
+说明：本文件是合规信息记录，不构成法律意见。

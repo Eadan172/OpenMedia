@@ -1,0 +1,30 @@
+OpenMedia
+Copyright 2026 OpenMedia contributors
+
+OpenMedia 自身代码以 Apache License, Version 2.0 发布（见 LICENSE）。
+
+分发形态说明：
+
+1. 源码仓库 / 源码 ZIP
+   不包含任何第三方可执行文件。运行时以独立进程方式调用用户自行安装的
+   yt-dlp 与 FFmpeg。
+
+2. Windows 便携包（portable）
+   为免安装使用，portable 包内含未经修改的官方构建：
+     * yt-dlp 2026.12.12（官方 PyInstaller 可执行文件）—— 组合许可证 GPLv3+
+     * FFmpeg 9.1-essentials_build（gyan.dev）—— 该构建为 GPL
+   上述组件的许可证全文、第三方组件清单与对应源码获取方式位于：
+     * licenses/GPL-3.0.txt
+     * licenses/yt-dlp-THIRD_PARTY_LICENSES.txt
+     * licenses/FFmpeg-LICENSE.txt
+     * licenses/SOURCE_OFFER.txt
+     * runtime/FFmpeg-BUILD-INFO.txt（构建配置）
+   分发这些组件时按 GPLv3+ 的要求提供许可证与源码获取方式；
+   OpenMedia 自身代码仍按 Apache-2.0 发布，且未修改上述第三方程序。
+
+Go 模块依赖（编译进二进制）见 THIRD_PARTY_LICENSES.md，包括
+modernc.org/sqlite（BSD-3-Clause）与 Go 标准库（BSD-3-Clause）。
+
+本仓库与发行包均不包含任何第三方媒体内容。
+
+本 NOTICE 仅用于归属与合规说明，不修改 Apache License, Version 2.0。

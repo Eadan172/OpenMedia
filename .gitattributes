@@ -1,0 +1,13 @@
+# 统一换行符，避免 Windows 批处理在克隆后变为 LF 导致 cmd.exe 解析异常
+* text=auto
+*.go text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.md text eol=lf
+*.mod text eol=lf
+*.sum text eol=lf
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.exe binary
+*.zip binary

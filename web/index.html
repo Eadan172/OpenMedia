@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="openmedia-token" content="__OPENMEDIA_TOKEN__">
+  <title>OpenMedia · 本地媒体工具箱</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      OpenMedia<span class="badge">MVP 骨架</span>
+    </div>
+    <div class="status" id="dep-status">依赖检查中…</div>
+  </header>
+
+  <div class="banner" id="build-banner">
+    <strong>v1.1.0：</strong>已完成编译、单元测试与真实链接下载验证。平台覆盖列表不代表所有链接都能成功下载，登录要求、地区限制、DRM 与平台接口变更都会影响可用性。
+  </div>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="download">下载</button>
+    <button class="tab" data-tab="import">批量导入</button>
+    <button class="tab" data-tab="tasks">任务</button>
+    <button class="tab" data-tab="history">历史</button>
+    <button class="tab" data-tab="settings">设置</button>
+    <button class="tab" data-tab="compliance">合规说明</button>
+  </nav>
+
+  <main>
+    <section id="tab-download" class="panel active">
+      <div class="card">
+        <h2>1. 授权确认</h2>
+        <p id="terms-text" class="muted">加载中…</p>
+        <label class="check">
+          <input type="checkbox" id="attest-box">
+          我已阅读并确认上述授权声明
+        </label>
+        <div class="row">
+          <button id="attest-btn" class="primary">确认并继续</button>
+          <span id="attest-state" class="muted"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. 链接与选项</h2>
+        <textarea id="url-input" rows="5" spellcheck="false" placeholder="每行一个链接，例如：&#10;https://www.bilibili.com/video/BVxxxxxxxxxx/&#10;https://www.youtube.com/watch?v=xxxxxxxxxxx"></textarea>
+        <div class="row">
+          <label class="field">画质
+            <select id="quality">
+              <option value="best">最佳可用</option>
+              <option value="1080">1080p 优先</option>
+              <option value="720">720p 优先</option>
+              <option value="audio">仅音频 (MP3)</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="opt-subs"> 下载字幕</label>
+          <label class="check"><input type="checkbox" id="opt-thumb"> 下载封面</label>
+          <label class="check"><input type="checkbox" id="opt-force"> 忽略去重</label>
+        </div>
+        <div class="row">
+          <button id="preview-btn">解析预览</button>
+          <button id="download-btn" class="primary">加入队列</button>
+          <span id="download-state" class="muted"></span>
+        </div>
+        <div id="preview-result" class="preview hidden"></div>
+        <p class="hint">
+          平台覆盖列表不代表所有链接都能 100% 下载成功。登录要求、地区限制、视频权限、DRM 保护与平台接口变更都会影响实际可用性；
+          本工具不提供任何绕过访问控制的能力。
+        </p>
+      </div>
+    </section>
+
+    <section id="tab-import" class="panel">
+      <div class="card">
+        <h2>导入清单并批量下载</h2>
+        <p class="hint">
+          格式：第一行为一级标题；每个链接上方的一行作为末级文件夹；一行可包含多个链接；
+          以 <code>#</code> 或 <code>*</code> 开头的标注行会被跳过。导入后立即开始下载，
+          单个任务失败会自动跳过并继续后续任务。
+        </p>
+        <div class="row">
+          <input type="file" id="import-file" accept=".txt,.md,.list,.csv">
+          <button id="import-start" class="primary">上传并开始下载</button>
+          <button id="import-preview">仅解析预览</button>
+          <span id="import-file-state" class="muted">未选择文件，将使用下方粘贴内容</span>
+        </div>
+        <textarea id="import-text" rows="6" spellcheck="false" placeholder="或直接粘贴清单内容，例如：&#10;一级标题&#10;2015.7&#10;https://example.com/video"></textarea>
+        <div class="row">
+          <label class="field">画质
+            <select id="import-quality">
+              <option value="best">最佳可用</option>
+              <option value="1080">1080p 优先</option>
+              <option value="720">720p 优先</option>
+              <option value="audio">仅音频 (MP3)</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="import-subs"> 下载字幕</label>
+          <label class="check"><input type="checkbox" id="import-thumb"> 下载封面</label>
+          <span id="import-state" class="muted"></span>
+        </div>
+        <div id="import-summary" class="preview hidden"></div>
+      </div>
+    </section>
+
+    <section id="tab-tasks" class="panel">
+      <div class="card">
+        <div class="row spread">
+          <h2>任务中心</h2>
+          <div class="row">
+            <label class="field">并发数
+              <select id="concurrency-select">
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+              </select>
+            </label>
+            <button id="refresh-tasks">刷新</button>
+          </div>
+        </div>
+        <table class="grid">
+          <thead>
+            <tr>
+              <th>标题 / 平台</th>
+              <th>状态</th>
+              <th class="w-progress">进度</th>
+              <th>速度 / 剩余</th>
+              <th>说明</th>
+              <th class="w-actions">操作</th>
+            </tr>
+          </thead>
+          <tbody id="task-rows">
+            <tr><td colspan="6" class="muted">暂无任务</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-history" class="panel">
+      <div class="card">
+        <div class="row spread">
+          <h2>历史记录</h2>
+          <div class="row">
+            <input id="history-search" type="search" placeholder="搜索标题、作者或链接">
+            <button id="history-search-btn">搜索</button>
+            <button id="history-refresh">刷新</button>
+            <button id="history-export" class="primary">导出所选 ZIP</button>
+          </div>
+        </div>
+        <p class="hint">删除历史记录不会删除已下载的媒体文件。ZIP 导出会包含媒体文件与同名 <code>.rights.json</code> 元数据。</p>
+        <table class="grid">
+          <thead>
+            <tr>
+              <th class="w-check"><input type="checkbox" id="history-check-all" title="全选"></th>
+              <th class="w-cover">封面</th>
+              <th>标题 / 平台</th>
+              <th>状态</th>
+              <th>时间</th>
+              <th>输出路径</th>
+              <th class="w-actions">操作</th>
+            </tr>
+          </thead>
+          <tbody id="history-rows">
+            <tr><td colspan="7" class="muted">暂无记录</td></tr>
+          </tbody>
+        </table>
+        <div id="export-state" class="muted"></div>
+      </div>
+    </section>
+
+    <section id="tab-settings" class="panel">
+      <div class="card">
+        <h2>本地设置</h2>
+        <p class="hint">设置只保存在本机数据目录（<code>settings.json</code>），不会上传到任何服务器。留空表示从 PATH 查找对应可执行文件。</p>
+        <div class="form-grid">
+          <label class="field">yt-dlp 路径
+            <input id="set-ytdlp" type="text" placeholder="留空则使用 PATH 中的 yt-dlp">
+          </label>
+          <label class="field">FFmpeg 路径
+            <input id="set-ffmpeg" type="text" placeholder="留空则使用 PATH 中的 ffmpeg">
+          </label>
+          <label class="field">输出目录
+            <input id="set-output" type="text">
+          </label>
+          <label class="field">批量导入根目录
+            <input id="set-import-root" type="text" placeholder="留空则使用与 MVP 文件夹同级的目录">
+          </label>
+          <label class="field">默认画质
+            <select id="set-quality">
+              <option value="best">最佳可用</option>
+              <option value="1080">1080p 优先</option>
+              <option value="720">720p 优先</option>
+            </select>
+          </label>
+          <label class="field">最大并发
+            <select id="set-concurrency">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+            </select>
+          </label>
+          <label class="field">字幕语言
+            <input id="set-sublangs" type="text" placeholder="zh-Hans,zh-Hant,zh,en">
+          </label>
+          <label class="field wide">文件命名模板
+            <input id="set-template" type="text" placeholder="%(extractor)s/%(uploader)s/%(title).180B [%(id)s].%(ext)s">
+          </label>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="set-subs"> 默认下载字幕</label>
+          <label class="check"><input type="checkbox" id="set-thumb"> 默认下载封面</label>
+          <label class="check"><input type="checkbox" id="set-compat"> 兼容模式：下载后转码为 H.264 MP4</label>
+        </div>
+        <div class="row">
+          <button id="settings-save" class="primary">保存设置</button>
+          <button id="logs-btn">查看最近日志</button>
+          <span id="settings-state" class="muted"></span>
+        </div>
+        <pre id="log-view" class="log hidden"></pre>
+      </div>
+
+      <div class="card">
+        <h2>依赖与数据</h2>
+        <ul id="dependency-list" class="plain"></ul>
+      </div>
+    </section>
+
+    <section id="tab-compliance" class="panel">
+      <div class="card">
+        <h2>支持的媒体格式</h2>
+        <div class="format-grid">
+          <div><strong>视频</strong><br>MP4 / MKV / WEBM / FLV / TS / MOV<br><span class="muted">合并容器优先 MP4；可选兼容模式转码 H.264</span></div>
+          <div><strong>音频</strong><br>MP3 / M4A / OPUS / AAC<br><span class="muted">“仅音频”模式输出 MP3（V0 质量）</span></div>
+          <div><strong>字幕</strong><br>VTT / SRT / ASS<br><span class="muted">保留原格式，按语言优先级下载</span></div>
+          <div><strong>封面图片</strong><br>JPG / PNG / WEBP<br><span class="muted">开启封面时统一转换为 JPG</span></div>
+          <div><strong>批量导出</strong><br>ZIP<br><span class="muted">媒体文件 + .rights.json 元数据</span></div>
+          <div><strong>历史与配置</strong><br>SQLite / JSON<br><span class="muted">本地存储，不依赖云端</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>版权与使用边界</h2>
+        <p>
+          OpenMedia 只提供通用的本地下载与整理能力，<b>不提供</b> DRM 解密、付费墙绕过、私有内容访问或地区限制规避。
+          你只能下载本人拥有版权、已获得授权，或平台条款与当地法律允许保存的内容。
+        </p>
+        <p>
+          提交下载前必须确认授权声明；每次下载会在文件旁生成 <code>.rights.json</code>，记录来源链接、平台标识与授权声明版本。
+          该文件仅用于本地溯源，不代表内容版权归属，也不构成再分发授权。
+        </p>
+      </div>
+      <div class="card">
+        <h2>平台覆盖不等于成功率</h2>
+        <p>
+          平台列表来自 yt-dlp 的支持站点范围，<b>不代表每个平台、每条链接都能成功下载</b>。
+          登录要求、会员权限、地区限制、内容被删除或设为私有、平台接口变更、解析器版本过旧，都会导致解析或下载失败。
+          失败时界面会给出原因分类与下一步建议。
+        </p>
+      </div>
+      <div class="card">
+        <h2>隐私与本地访问控制</h2>
+        <p>
+          服务只监听 <code>127.0.0.1</code>（回环地址），启动时如检测到非回环地址会直接拒绝启动。
+          所有 API 请求需要本次启动生成的随机令牌，并校验 Host 与 Origin，降低 DNS rebinding 与跨站请求风险。
+          不收集遥测，不提供账号体系，不上传链接、Cookie 或下载内容。
+        </p>
+      </div>
+      <div class="card">
+        <h2>许可证</h2>
+        <p>
+          OpenMedia 自身以 Apache-2.0 许可发布。yt-dlp 源码为 Unlicense，但其官方 PyInstaller 构建的可执行文件属于 GPLv3+ 组合作品；
+          FFmpeg 的许可取决于编译选项（LGPL-2.1+ 或 GPL）。因此本项目<b>不分发</b> yt-dlp 与 FFmpeg 二进制文件，
+          需要用户自行安装，详见 <code>THIRD_PARTY_LICENSES.md</code> 与 <code>docs/LICENSE_GUIDE.md</code>。
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    OpenMedia · Apache-2.0 · 纯本地运行，无云端组件
+  </footer>
+
+  <div id="confirm-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-card">
+      <h3 id="confirm-title">删除历史记录</h3>
+      <p class="modal-text">确定要删除这条历史记录吗？该操作不可撤销</p>
+      <p id="delete-detail" class="hint"></p>
+      <label class="check">
+        <input type="checkbox" id="delete-media" checked>
+        同时删除本地媒体文件（视频、封面、字幕、元数据，不可恢复）
+      </label>
+      <div class="row modal-actions">
+        <button id="delete-cancel">取消</button>
+        <button id="delete-confirm" class="danger">确认删除</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite">删除成功</div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,137 @@
+# OpenMedia v1.1.0
+
+纯本地的个人媒体工具箱：粘贴链接 → 解析预览 → 加入队列 → 下载 / 合并 / 转码 → 历史管理与导出。
+
+技术栈：**Go**（主程序与本地 HTTP API）+ **yt-dlp**（站点解析与下载）+ **FFmpeg**（合并 / 转码 / 封面）+ **SQLite**（历史与去重）+ **纯本地 Web UI**，无云端组件、无遥测。
+
+> 浏览器无法直接调用 yt-dlp / FFmpeg，也不能删除磁盘文件，因此**不存在「双击 index.html 就能真实下载」的静态版本**。
+> 请使用便携一键启动包：解压后双击 `start.cmd`，自动启动本地服务并打开界面。
+
+支持格式：视频 MP4 / MKV / WEBM / FLV / TS / MOV，音频 MP3 / M4A / OPUS / AAC，字幕 VTT / SRT / ASS，封面 JPG / PNG / WEBP。
+
+---
+
+## 1. 快速开始
+
+### 1.1 便携包（推荐，免安装）
+
+1. 解压 `OpenMedia-v1.1.0-portable-windows-amd64.zip` 到任意可写目录，**不要在压缩软件预览窗口里直接运行**；
+2. 双击 `start.cmd`，约 3 秒后浏览器自动打开 `http://127.0.0.1:8765/`；
+3. 首次使用需在「下载」页勾选并点击「确认并继续」完成授权声明；
+4. **必须在「设置」中手动指定一个已存在的本地文件夹作为视频保存路径**；未指定、目录不存在或不可写时，视频存储功能将无法正常工作；
+5. 结束时关闭 `start.cmd` 的控制台窗口即可停止服务。
+
+`runtime/` 内已包含 yt-dlp 与 FFmpeg，程序优先使用该隔离环境，缺失时才回退到系统 PATH。
+数据保存在包内 `data/`，删除整个解压目录即可清除全部本地数据。
+
+### 1.2 源码运行
+
+```powershell
+go mod tidy
+go build -trimpath -o dist\openmedia.exe .\cmd\app
+.\scripts\run-windows.ps1 -OpenBrowser
+```
+
+缺少外部工具时可执行 `.\scripts\install-windows.ps1`（需要 winget）。
+程序会自动在 **exe 同级、上一级、上两级、当前工作目录** 查找 `runtime\yt-dlp.exe` 与 `runtime\ffmpeg.exe`，
+把 `runtime\` 放在 `start.cmd` 旁边即可零配置运行；也可把工具安装到 PATH。
+
+### 1.3 命令行参数
+
+| 参数 | 默认值 | 说明 |
+| --- | --- | --- |
+| `-addr` | `127.0.0.1:8765` | 监听地址，只允许回环地址，否则拒绝启动 |
+| `-data` | `%APPDATA%\OpenMedia` | 数据目录（SQLite、设置、日志） |
+| `-output` | 空 | 视频保存目录；为空时使用设置中的值 |
+| `-import-root` | 空 | 批量导入工作根目录；默认与程序目录同级 |
+| `-ytdlp` | 空 | 优先使用 `runtime\yt-dlp.exe`，其次 PATH |
+| `-ffmpeg` | 空 | 优先使用 `runtime\ffmpeg.exe`，其次 PATH |
+| `-web` | `web` | 界面静态文件目录 |
+
+---
+
+## 2. 使用说明
+
+### 2.1 下载链接
+
+1. 在「下载」页确认授权声明；
+2. 在输入框中每行粘贴一个链接，单次最多 20 条；
+3. 选择画质（最佳可用 / 1080p / 720p / 仅音频 MP3），按需勾选「下载字幕」「下载封面」「忽略去重」；
+4. 点击「解析预览」核对标题、作者、时长与分辨率，再点「加入队列」开始下载；
+5. 在「任务」页查看进度、速度与剩余时间，可随时取消；失败或中断的任务可点「继续」。
+
+### 2.2 批量导入清单
+
+「批量导入」页支持**上传 `.txt` / `.md` 文件**或**直接粘贴文本**（单次上限 64 MB），导入后立即解析、建目录并开始下载。
+
+### 2.3 历史记录
+
+列表展示首帧封面（16:9）、标题、平台、状态与大小，支持按关键词搜索、在资源管理器中定位、导出 ZIP。
+删除需二次确认，勾选「同时删除本地媒体文件」后会一并清理封面、字幕、`.rights.json` 与临时分段。
+
+### 2.4 设置
+
+| 设置项 | 说明 |
+| --- | --- |
+| 视频保存目录 | **必须是已存在的本地文件夹**；目录不存在或不可写时无法保存视频 |
+| 并发下载 | 1–4，默认 2 |
+| 默认画质 | 最佳可用 / 1080p / 720p / 仅音频 |
+| 字幕语言 | 默认 `zh-Hans,zh-Hant,zh,en` |
+| 文件名模板 | 默认按 平台 / 作者 / 标题+ID 归档 |
+| 兼容转码 | 可选输出 H.264/AAC MP4，保留原文件 |
+| yt-dlp / FFmpeg 路径 | 留空则自动查找 `runtime\`，其次 PATH |
+
+### 2.5 数据与日志
+
+| 内容 | 位置 |
+| --- | --- |
+| 历史与任务 | `<数据目录>\downloads.db` |
+| 设置与授权声明 | `<数据目录>\settings.json` |
+| 运行日志 | `<数据目录>\logs\openmedia.log`（5 MB 轮转） |
+| 访问令牌 | 仅内存，每次启动重新生成 |
+
+### 2.6 启动异常速查
+
+| 现象 | 处理 |
+| --- | --- |
+| 窗口刷出 `'xxx' 不是内部或外部命令` | 使用了旧版中文批处理，换成随包的纯 ASCII `start.cmd` |
+| 提示「找不到下载引擎 yt-dlp」/ 依赖缺失 | `runtime\` 缺失：重新完整解压，或把 `runtime\` 放到 `openmedia.exe` 同级目录 |
+| `HTTP 服务异常退出：... bind: ...` | 端口被占用：`netstat -ano \| findstr :8765` 查 PID 后结束，或改用 `-addr 127.0.0.1:8766` |
+| 页面打不开 | 必须访问 `http://127.0.0.1:8765/`，不能双击 `web\index.html` |
+
+---
+
+## 3. 已知限制
+
+1. 不提供 Cookie / 登录态管理，需要登录的站点会失败（如 YouTube 的“Sign in to confirm you're not a bot”）；
+2. 默认 `--no-playlist` 不解析合集，直播未验证；
+3. 不提供 DRM 解密、付费墙绕过或地区限制规避；
+4. MP4 只是容器，编码由平台决定（如 B 站可能为 AV1），老旧播放器需要开启兼容转码；
+5. 兼容转码额外消耗 CPU 与磁盘，并保留原文件；
+6. 「打开文件位置」仅在 Windows 可用；
+7. 未做单实例互斥，重复启动会端口冲突，需用 `-addr` 换端口；
+8. 未做磁盘空间预检，空间不足由下载引擎报错后归类；
+9. 首帧封面依赖 FFmpeg，缺失时历史页显示占位块（不影响记录）；
+10. 批量导入层级最多 6 级、单级名称最多 80 字符；粘贴导入上限 64 MB；
+11. 批量导入按「文件是否已存在」跳过，若文件被手动改名且不含媒体 ID，仍可能重新下载；
+12. 平台节点偶发不稳定（`*.mcdn.bilivideo.cn` 超时 / 503），失败任务重试即可。
+
+---
+
+## 4. 合规与许可
+
+- OpenMedia 自身代码：[Apache-2.0](LICENSE)；
+- 便携包内含未修改的官方 yt-dlp（**GPLv3+ 组合**）与 gyan.dev FFmpeg（**GPL 构建**），随包提供
+  `licenses/GPL-3.0.txt`、`licenses/yt-dlp-THIRD_PARTY_LICENSES.txt`、`licenses/FFmpeg-LICENSE.txt`、
+  `licenses/SOURCE_OFFER.txt` 与 `runtime/FFmpeg-BUILD-INFO.txt`；
+- 源码包不包含任何第三方二进制；第三方清单见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)；
+- 分发指南：[docs/LICENSE_GUIDE.md](docs/LICENSE_GUIDE.md)；版权政策：[docs/COPYRIGHT_POLICY.md](docs/COPYRIGHT_POLICY.md)；
+  隐私说明：[docs/PRIVACY.md](docs/PRIVACY.md)；平台范围：[docs/SUPPORTED_PLATFORMS.md](docs/SUPPORTED_PLATFORMS.md)。
+
+---
+
+## 5. 免责声明
+
+平台覆盖列表不代表所有链接都能 100% 下载成功。登录要求、地区限制、视频权限、DRM 保护、
+平台接口变更与解析器版本都会影响实际可用性。请只下载你拥有版权、已获授权，或平台条款与
+当地法律允许保存的内容。本项目不提供任何绕过访问控制的能力。
