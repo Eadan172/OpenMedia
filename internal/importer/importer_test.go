@@ -73,6 +73,47 @@ func TestParseMultiLevelAndInlineHeading(t *testing.T) {
 	}
 }
 
+func TestParseSeparatedCollections(t *testing.T) {
+	input := "合集A\n" +
+		"2015.7\n" +
+		"https://example.com/a1\n" +
+		"https://example.com/a2\n" +
+		"++++++++++++++++++\n" +
+		"合集B\n" +
+		"https://example.com/b1\n" +
+		"++++++++++++++++++\n" +
+		"合集C\n" +
+		"Unit1\n" +
+		"https://example.com/c1\n" +
+		"Unit2\n" +
+		"https://example.com/c2\n"
+
+	result, err := Parse(strings.NewReader(input), "jlpt-n1.txt")
+	if err != nil {
+		t.Fatalf("解析失败：%v", err)
+	}
+	if len(result.Entries) != 5 {
+		t.Fatalf("应解析出 5 条链接，实际：%d", len(result.Entries))
+	}
+
+	want := []string{
+		"合集A|2015.7",
+		"合集A|2015.7",
+		"合集B",
+		"合集C|Unit1",
+		"合集C|Unit2",
+	}
+	for i, entry := range result.Entries {
+		if got := strings.Join(entry.Folders, "|"); got != want[i] {
+			t.Fatalf("第 %d 条层级不正确：%q，期望 %q", i, got, want[i])
+		}
+	}
+	// 分隔符不应被当成标题占用目录，合集之间互不嵌套。
+	if result.FolderCount() != 4 {
+		t.Fatalf("应有 4 个目录，实际：%d", result.FolderCount())
+	}
+}
+
 func TestParseSkipsInvalidLines(t *testing.T) {
 	input := "只有标题\n没有链接\n"
 	if _, err := Parse(strings.NewReader(input), "x.txt"); err == nil {

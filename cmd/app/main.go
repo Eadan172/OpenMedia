@@ -25,7 +25,7 @@ import (
 )
 
 // version 为产品版本号，随发布更新。
-const version = "1.1.0"
+const version = "1.2.0"
 
 // boundaryNotice 会在启动日志、界面与文档中重复出现，避免用户误解平台覆盖范围。
 const boundaryNotice = "平台覆盖列表不代表所有链接都能 100% 下载成功；登录要求、地区限制、视频权限与平台接口变更都会影响实际可用性。"

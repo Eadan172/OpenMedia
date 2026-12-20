@@ -181,7 +181,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 > 不进行静态或动态链接，也不打包其代码。这是本项目能够保持 Apache-2.0 而不被
 > GPL 传染的关键前提，改动该前提前必须重新做许可证评估。
 >
-> 本项目 v1.1.0 验证时使用的本机工具版本：**yt-dlp 2026.12.12**（官方 Windows 可执行文件）、
+> 本项目 v1.2.0 验证时使用的本机工具版本：**yt-dlp 2026.12.12**（官方 Windows 可执行文件）、
 > **FFmpeg 9.1-essentials_build（gyan.dev，GPL 构建）**。便携发行包会原样携带这两个官方构建，
 > 并在 `licenses/` 与 `runtime/FFmpeg-BUILD-INFO.txt` 中提供许可证、第三方清单与构建配置；
 > 源码包不包含任何第三方二进制。

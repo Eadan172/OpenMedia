@@ -7,11 +7,16 @@
 //	二级标题
 //	https://example.com/a
 //	https://example.com/b
+//	++++++++++++++
+//	另一个合集
+//	https://example.com/c
 //
 // 规则：
 //   - 第一个非空文本行作为一级标题；
 //   - 链接之前连续出现的文本行按层级依次嵌套，最后一行即末级标题；
 //   - 一行可包含一个或多个链接，共享同一层级；
+//   - 整行只由 + 组成（至少 3 个）的分隔行表示新的合集，其后的第一个标题
+//     重新作为一级标题，各合集互不嵌套；
 //   - 以 # 或 * 开头的标注行（不含链接）直接跳过；
 //   - 自动清理 BOM、零宽字符、不间断空格、制表符与多余空白。
 package importer
@@ -96,6 +101,12 @@ func Parse(reader io.Reader, sourceName string) (Result, error) {
 
 		line := cleanLine(scanner.Text())
 		if line == "" {
+			continue
+		}
+		// 分隔行开启一个新合集：清空层级，让随后的第一个标题重新作为一级目录。
+		if isSeparator(line) {
+			chain = nil
+			seenURL = false
 			continue
 		}
 		if isAnnotation(line) && !urlPattern.MatchString(line) {
@@ -245,6 +256,20 @@ func cleanLine(raw string) string {
 func isAnnotation(line string) bool {
 	return strings.HasPrefix(line, "#") || strings.HasPrefix(line, "*") ||
 		strings.HasPrefix(line, "//") || strings.HasPrefix(line, ">")
+}
+
+// isSeparator 判断是否为合集分隔行：整行只由 + 组成（至少 3 个）。
+// 用它可以把一份清单拆成多个互不嵌套的合集。
+func isSeparator(line string) bool {
+	if len(line) < 3 {
+		return false
+	}
+	for _, char := range line {
+		if char != '+' {
+			return false
+		}
+	}
+	return true
 }
 
 func cleanHeading(line string) string {
