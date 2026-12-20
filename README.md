@@ -1,4 +1,4 @@
-# OpenMedia v1.2.0
+# OpenMedia v1.3.0
 
 纯本地的个人媒体工具箱：粘贴链接 → 解析预览 → 加入队列 → 下载 / 合并 / 转码 → 历史管理与导出。
 
@@ -15,7 +15,7 @@
 
 ### 1.1 便携包（推荐，免安装）
 
-1. 解压 `OpenMedia-v1.2.0-portable-windows-amd64.zip` 到任意可写目录，**不要在压缩软件预览窗口里直接运行**；
+1. 解压 `OpenMedia-v1.3.0-portable-windows-amd64.zip` 到任意可写目录，**不要在压缩软件预览窗口里直接运行**；
 2. 双击 `openmedia.exe`（带应用图标），约 1 秒后浏览器自动打开 `http://127.0.0.1:8765/`，不会弹出命令行窗口；
    重复双击不会启动第二个实例，只会重新打开页面；
 3. 首次使用需在「下载」页勾选并点击「确认并继续」完成授权声明；
@@ -29,7 +29,7 @@
 
 ### 1.2 macOS（.app，免安装）
 
-1. 解压 `OpenMedia-v1.2.0-macos-amd64.tar.gz`；
+1. 解压 `OpenMedia-v1.3.0-macos-amd64.tar.gz`；
 2. 把 `OpenMedia.app` 拖到「应用程序」文件夹；
 3. **首次打开**：右键点击图标 → 打开 → 仍要打开（应用未签名，会被 Gatekeeper 拦截）；
    若仍被拦截，在终端执行 `xattr -dr com.apple.quarantine /Applications/OpenMedia.app`；
@@ -40,7 +40,7 @@
 
 ### 1.3 Linux（tar.gz）
 
-1. 解压 `OpenMedia-v1.2.0-linux-amd64.tar.gz`；
+1. 解压 `OpenMedia-v1.3.0-linux-amd64.tar.gz`；
 2. 在解压目录执行一次 `./install-desktop-entry.sh`，图标会写入应用菜单与桌面；
 3. 之后双击图标启动，浏览器自动打开 `http://127.0.0.1:8765/`；
 4. 也可直接双击目录内的 `openmedia.desktop`（部分桌面环境需先右键「允许启动」）；
@@ -130,6 +130,8 @@ https://example.com/e
 | 字幕语言 | 默认 `zh-Hans,zh-Hant,zh,en` |
 | 文件名模板 | 默认按 平台 / 作者 / 标题+ID 归档 |
 | 兼容转码 | 可选输出 H.264/AAC MP4，保留原文件 |
+| Cookie 来源 | 可选：从本机 Chrome / Edge / Firefox / Brave 读取登录态，适用于需要登录的站点 |
+| cookies.txt 路径 | 可选：Netscape 格式 Cookie 文件；与浏览器来源同时填写时**优先使用文件** |
 | yt-dlp / FFmpeg 路径 | 留空则自动查找 `runtime\`，其次 PATH |
 
 ### 2.5 数据与日志
@@ -154,7 +156,7 @@ https://example.com/e
 
 ## 3. 已知限制
 
-1. 不提供 Cookie / 登录态管理，需要登录的站点会失败（如 YouTube 的“Sign in to confirm you're not a bot”）；
+1. **不代管账号**：Cookie 仅从你本机浏览器读取或由你指定的 cookies.txt 提供，程序只保存路径/浏览器名，不上传、不写入日志；需要登录的内容能否下载取决于你的账号权限与平台风控；
 2. 默认 `--no-playlist` 不解析合集，直播未验证；
 3. 不提供 DRM 解密、付费墙绕过或地区限制规避；
 4. MP4 只是容器，编码由平台决定（如 B 站可能为 AV1），老旧播放器需要开启兼容转码；
@@ -193,5 +195,6 @@ https://example.com/e
 
 | 版本 | 变更 |
 | --- | --- |
+| v1.3.0 | 新增 Cookie 支持（浏览器登录态或 cookies.txt），可下载 YouTube、抖音等需要登录的内容；自动探测本机 Node/Deno 作为 yt-dlp 的 JS 运行时（YouTube 解析格式必需）；浏览器正在运行时其 Cookie 数据库被占用，需关闭浏览器或改用导出的 cookies.txt |
 | v1.2.0 | 批量导入支持 `++++++++++++++` 合集分隔符，多个合集分别建目录下载；导入根目录去掉清单扩展名，与同名文件冲突时自动加序号；粘贴导入上限与文档一致为 64 MB，超限返回可读错误而不是「Failed to fetch」 |
 | v1.1.0 | 首个公开版本：应用化启动、任务队列、批量导入、历史管理与导出 |

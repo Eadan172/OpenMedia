@@ -646,6 +646,8 @@
     $('set-subs').checked = !!settings.download_subtitles;
     $('set-thumb').checked = !!settings.download_thumbnail;
     $('set-compat').checked = !!settings.compatibility_transcode;
+    $('set-cookies-browser').value = settings.cookies_browser || '';
+    $('set-cookies-file').value = settings.cookies_file || '';
     state.attested = !!data.attested;
     renderAttestation();
   }
@@ -672,7 +674,9 @@
       filename_template: $('set-template').value.trim(),
       download_subtitles: $('set-subs').checked,
       download_thumbnail: $('set-thumb').checked,
-      compatibility_transcode: $('set-compat').checked
+      compatibility_transcode: $('set-compat').checked,
+      cookies_browser: $('set-cookies-browser').value,
+      cookies_file: $('set-cookies-file').value.trim()
     });
   }
 

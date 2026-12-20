@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"os"
 	"sort"
 	"strconv"
 	"strings"
@@ -397,6 +398,13 @@ func (a *app) handlePutSettings(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "请求格式无效")
 		return
 	}
+	// Cookie 文件由用户本地提供，保存前先确认路径可用，避免下载时才报错。
+	if path := strings.TrimSpace(body.CookiesFile); path != "" {
+		if info, err := os.Stat(path); err != nil || info.IsDir() {
+			writeError(w, http.StatusBadRequest, "Cookie 文件不存在："+path)
+			return
+		}
+	}
 
 	saved, err := a.settings.Save(body)
 	if err != nil {
@@ -410,6 +418,8 @@ func (a *app) handlePutSettings(w http.ResponseWriter, r *http.Request) {
 		FilenameTemplate:       saved.FilenameTemplate,
 		SubtitleLangs:          saved.SubtitleLanguages,
 		CompatibilityTranscode: saved.CompatibilityTranscode,
+		CookiesFile:            saved.CookiesFile,
+		CookiesBrowser:         saved.CookiesBrowser,
 	})
 	a.manager.SetConcurrency(saved.MaxConcurrency)
 

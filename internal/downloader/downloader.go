@@ -52,6 +52,14 @@ type Options struct {
 	SubtitleLangs    string
 	Attestation      rights.Attestation
 	ToolVersion      string
+	// CookiesFile 是 Netscape 格式 cookies.txt 的路径。
+	// CookiesBrowser 指定从哪个本地浏览器读取 Cookie（chrome/edge/firefox/brave 等）。
+	// 两者同时设置时优先使用文件，行为更可预期，也方便浏览器读取失败时改用导出文件。
+	CookiesFile    string
+	CookiesBrowser string
+	// JSRuntime 是用于求解 YouTube JS 挑战的运行时（deno/node/bun/quickjs）。
+	// 为空时创建执行器会自动探测，探测不到则不传该参数。
+	JSRuntime string
 	// CompatibilityTranscode 为 true 时，视频下载完成后转码为 H.264/AAC MP4，
 	// 用于老旧播放器或剪辑软件的兼容性需求。默认关闭，优先无损合并。
 	CompatibilityTranscode bool
@@ -73,6 +81,9 @@ func New(opts Options) *Runner {
 	}
 	if opts.YtDlpPath == "" {
 		opts.YtDlpPath = "yt-dlp"
+	}
+	if opts.JSRuntime == "" {
+		opts.JSRuntime = detectJSRuntime()
 	}
 	return &Runner{opts: opts}
 }
@@ -99,12 +110,48 @@ func (r *Runner) Update(next Options) {
 	if next.ToolVersion != "" {
 		r.opts.ToolVersion = next.ToolVersion
 	}
+	if next.JSRuntime != "" {
+		r.opts.JSRuntime = next.JSRuntime
+	}
 	// 布尔开关由调用方传入完整配置决定，因此直接覆盖。
 	r.opts.CompatibilityTranscode = next.CompatibilityTranscode
+	// Cookie 配置允许被清空，因此也直接覆盖（调用方需传入完整值）。
+	r.opts.CookiesFile = next.CookiesFile
+	r.opts.CookiesBrowser = next.CookiesBrowser
 	// 只有有效的授权声明才覆盖，避免保存设置时把已确认的声明清空。
 	if next.Attestation.Accepted() {
 		r.opts.Attestation = next.Attestation
 	}
+}
+
+// cookieArgs 返回 yt-dlp 的 Cookie 参数；文件优先于浏览器读取。
+func cookieArgs(cfg Options) []string {
+	if cfg.CookiesFile != "" {
+		return []string{"--cookies", cfg.CookiesFile}
+	}
+	if cfg.CookiesBrowser != "" {
+		return []string{"--cookies-from-browser", cfg.CookiesBrowser}
+	}
+	return nil
+}
+
+// runtimeArgs 返回 JS 运行时参数。YouTube 的格式解析依赖 JS 挑战求解，
+// 没有运行时只能拿到封面/故事板，表现为「Requested format is not available」。
+func runtimeArgs(cfg Options) []string {
+	if cfg.JSRuntime == "" {
+		return nil
+	}
+	return []string{"--js-runtimes", cfg.JSRuntime}
+}
+
+// detectJSRuntime 按 yt-dlp 的优先级探测可用的 JS 运行时。
+func detectJSRuntime() string {
+	for _, name := range []string{"deno", "node", "bun", "quickjs"} {
+		if path, err := exec.LookPath(name); err == nil && path != "" {
+			return name
+		}
+	}
+	return ""
 }
 
 // SetAttestation 更新用户授权声明，用于写入版权元数据。
@@ -233,6 +280,8 @@ func (r *Runner) Preview(ctx context.Context, rawURL string) (*MediaInfo, error)
 		"--no-playlist",
 		"--no-progress",
 	}
+	args = append(args, cookieArgs(cfg)...)
+	args = append(args, runtimeArgs(cfg)...)
 	if cfg.FFmpegPath != "" {
 		args = append(args, "--ffmpeg-location", cfg.FFmpegPath)
 	}
@@ -352,6 +401,8 @@ func (r *Runner) Run(ctx context.Context, task queue.Task, report func(queue.Pro
 		"--progress-template", "download:" + progressPrefix + "%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s",
 		"--print", "after_move:" + filePathPrefix + "%(filepath)s",
 	}
+	args = append(args, cookieArgs(cfg)...)
+	args = append(args, runtimeArgs(cfg)...)
 	if audioOnly {
 		args = append(args,
 			"--format", "ba/b",

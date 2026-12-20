@@ -29,6 +29,22 @@ func TestNormalizeSettings(t *testing.T) {
 	}
 }
 
+func TestNormalizeCookieBrowser(t *testing.T) {
+	cases := map[string]string{
+		"chrome":         "chrome",
+		"Edge":           "edge",
+		"  firefox  ":    "firefox",
+		"unknown":        "",
+		"chrome:Default": "", // 只接受白名单内的浏览器名，避免参数注入
+		"":               "",
+	}
+	for input, want := range cases {
+		if got := normalizeCookieBrowser(input); got != want {
+			t.Fatalf("normalizeCookieBrowser(%q) = %q，期望 %q", input, got, want)
+		}
+	}
+}
+
 func TestSettingsPersistenceAndAttestation(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.json")
 	store, err := loadSettings(path)

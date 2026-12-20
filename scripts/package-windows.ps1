@@ -1,12 +1,12 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    构建 OpenMedia v1.2 发布包（Windows）。
+    构建 OpenMedia v1.3 发布包（Windows）。
 
 .DESCRIPTION
     生成两个 ZIP：
-      1. OpenMedia-v1.2.0-portable-windows-amd64.zip  便携包（exe + web + runtime + 许可证 + start.cmd）
-      2. OpenMedia-MVP-v1.2.0-source.zip              源码包（cmd/internal/web/scripts/docs + go.mod/go.sum）
+      1. OpenMedia-v1.3.0-portable-windows-amd64.zip  便携包（exe + web + runtime + 许可证 + start.cmd）
+      2. OpenMedia-MVP-v1.3.0-source.zip              源码包（cmd/internal/web/scripts/docs + go.mod/go.sum）
     并输出 SHA256SUMS.txt。
 
     便携包的 runtime/ 目录用于隔离携带 yt-dlp 与 FFmpeg：
@@ -21,7 +21,7 @@
 #>
 
 param(
-    [string]$Version = '1.2.0',
+    [string]$Version = '1.3.0',
     [string]$RuntimeSource = $env:OPENMEDIA_RUNTIME_SRC
 )
 

@@ -21,6 +21,7 @@ type Category string
 const (
 	CategoryEngineMissing     Category = "engine_missing"
 	CategoryFFmpegMissing     Category = "ffmpeg_missing"
+	CategoryCookieRequired    Category = "cookie_required"
 	CategoryLoginRequired     Category = "login_required"
 	CategoryPrivate           Category = "private_or_removed"
 	CategoryGeoBlocked        Category = "geo_blocked"
@@ -71,10 +72,21 @@ var rules = []rule{
 		action:   "把 ffmpeg.exe 放入程序目录或上一级目录的 runtime 文件夹，或安装到 PATH；也可在设置中填写路径",
 	},
 	{
+		category: CategoryCookieRequired,
+		keywords: []string{
+			"could not copy chrome cookie database",
+			"failed to decrypt", "unable to decrypt",
+			"fresh cookies", "cookies are needed", "use --cookies",
+			"cookie file", "cookies.txt", "cookie database",
+		},
+		message: "需要 Cookie 才能继续",
+		action:  "在设置页选择浏览器登录态，或指定导出的 cookies.txt；浏览器正在运行会占用 Cookie 数据库，请先关闭浏览器再试",
+	},
+	{
 		category: CategoryLoginRequired,
 		keywords: []string{"sign in to confirm", "login required", "requires authentication", "please log in", "需要登录"},
 		message:  "该内容要求登录后访问",
-		action:   "在你本机按平台允许的方式登录后再试；OpenMedia 不会代管账号，也不会上传登录信息",
+		action:   "在设置页配置 Cookie（浏览器登录态或 cookies.txt）后重试；OpenMedia 不会代管账号，也不会上传登录信息",
 	},
 	{
 		category: CategoryPrivate,

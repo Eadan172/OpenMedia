@@ -12,20 +12,25 @@ import (
 	"github.com/openmedia/openmedia/internal/rights"
 )
 
-// Settings 是持久化到用户数据目录的本地配置，不包含任何账号或 Cookie 信息。
+// Settings 是持久化到用户数据目录的本地配置。
+// Cookie 只保存 cookies.txt 路径或浏览器名，不保存 Cookie 内容本身。
 type Settings struct {
-	YtDlpPath              string             `json:"ytdlp_path"`
-	FFmpegPath             string             `json:"ffmpeg_path"`
-	OutputDir              string             `json:"output_dir"`
-	ImportRoot             string             `json:"import_root"`
-	Quality                string             `json:"quality"`
-	MaxConcurrency         int                `json:"max_concurrency"`
-	SubtitleLanguages      string             `json:"subtitle_languages"`
-	FilenameTemplate       string             `json:"filename_template"`
-	DownloadSubtitles      bool               `json:"download_subtitles"`
-	DownloadThumbnail      bool               `json:"download_thumbnail"`
-	CompatibilityTranscode bool               `json:"compatibility_transcode"`
-	Attestation            rights.Attestation `json:"attestation"`
+	YtDlpPath              string `json:"ytdlp_path"`
+	FFmpegPath             string `json:"ffmpeg_path"`
+	OutputDir              string `json:"output_dir"`
+	ImportRoot             string `json:"import_root"`
+	Quality                string `json:"quality"`
+	MaxConcurrency         int    `json:"max_concurrency"`
+	SubtitleLanguages      string `json:"subtitle_languages"`
+	FilenameTemplate       string `json:"filename_template"`
+	DownloadSubtitles      bool   `json:"download_subtitles"`
+	DownloadThumbnail      bool   `json:"download_thumbnail"`
+	CompatibilityTranscode bool   `json:"compatibility_transcode"`
+	// CookiesFile 是 Netscape 格式 cookies.txt 的本地路径；
+	// CookiesBrowser 指定从哪个已登录的浏览器读取 Cookie。文件优先。
+	CookiesFile    string             `json:"cookies_file"`
+	CookiesBrowser string             `json:"cookies_browser"`
+	Attestation    rights.Attestation `json:"attestation"`
 }
 
 // settingsStore 负责配置文件的读写，写入使用临时文件 + 重命名，避免半写状态。
@@ -172,5 +177,23 @@ func normalizeSettings(in Settings) Settings {
 	if strings.TrimSpace(in.FilenameTemplate) == "" {
 		in.FilenameTemplate = defaults.FilenameTemplate
 	}
+	in.CookiesFile = strings.TrimSpace(in.CookiesFile)
+	in.CookiesBrowser = normalizeCookieBrowser(in.CookiesBrowser)
 	return in
+}
+
+// cookieBrowsers 是 yt-dlp --cookies-from-browser 支持的浏览器名。
+var cookieBrowsers = map[string]bool{
+	"chrome": true, "chromium": true, "edge": true, "firefox": true,
+	"brave": true, "opera": true, "vivaldi": true, "safari": true,
+}
+
+// normalizeCookieBrowser 只接受白名单内的浏览器名，其余一律视为不使用。
+// 名称会直接作为命令行参数传给 yt-dlp，白名单可避免参数注入。
+func normalizeCookieBrowser(value string) string {
+	name := strings.ToLower(strings.TrimSpace(value))
+	if cookieBrowsers[name] {
+		return name
+	}
+	return ""
 }

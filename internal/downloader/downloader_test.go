@@ -125,3 +125,27 @@ func TestRunnerDefaults(t *testing.T) {
 		t.Fatal("空值不应覆盖已有输出目录")
 	}
 }
+
+func TestCookieArgs(t *testing.T) {
+	if got := cookieArgs(Options{}); got != nil {
+		t.Fatalf("未配置 Cookie 时不应追加参数：%v", got)
+	}
+	got := cookieArgs(Options{CookiesFile: "C:/cookies.txt", CookiesBrowser: "chrome"})
+	if len(got) != 2 || got[0] != "--cookies" || got[1] != "C:/cookies.txt" {
+		t.Fatalf("cookies 文件应优先于浏览器：%v", got)
+	}
+	got = cookieArgs(Options{CookiesBrowser: "edge"})
+	if len(got) != 2 || got[0] != "--cookies-from-browser" || got[1] != "edge" {
+		t.Fatalf("浏览器 Cookie 参数不正确：%v", got)
+	}
+}
+
+func TestRuntimeArgs(t *testing.T) {
+	if got := runtimeArgs(Options{}); got != nil {
+		t.Fatalf("未探测到运行时时不应追加参数：%v", got)
+	}
+	got := runtimeArgs(Options{JSRuntime: "node"})
+	if len(got) != 2 || got[0] != "--js-runtimes" || got[1] != "node" {
+		t.Fatalf("JS 运行时参数不正确：%v", got)
+	}
+}

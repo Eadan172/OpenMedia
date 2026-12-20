@@ -25,7 +25,7 @@
 param(
     [ValidateSet('macos', 'linux', 'all')]
     [string]$Platform = 'all',
-    [string]$Version = '1.2.0',
+    [string]$Version = '1.3.0',
     [string]$RuntimeSource = $env:OPENMEDIA_UNIX_RUNTIME_SRC
 )
 

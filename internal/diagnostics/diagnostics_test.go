@@ -14,6 +14,8 @@ func TestClassify(t *testing.T) {
 		expected Category
 	}{
 		{"ERROR: Sign in to confirm your age", CategoryLoginRequired},
+		{"ERROR: Could not copy Chrome cookie database", CategoryCookieRequired},
+		{"ERROR: [Douyin] 12345: Fresh cookies (not necessarily logged in) are needed", CategoryCookieRequired},
 		{"ERROR: Video unavailable", CategoryPrivate},
 		{"ERROR: This video is not available in your country", CategoryGeoBlocked},
 		{"ERROR: Requested format is not available", CategoryFormatUnavailable},
